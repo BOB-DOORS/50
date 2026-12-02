@@ -52,6 +52,79 @@ impl BaseplateApp {
                 cast_shadow: true,
             };
             renderer.set_item(rbx_dom_weak::new_ref(), vec![draw]);
+
+            let spawn = PartDraw {
+                xf: Xform { pos: Vec3::new(0.0, 0.5, 0.0), rot: glam::Mat3::IDENTITY },
+                size: Vec3::new(12.0, 1.0, 12.0),
+                color: [0.408, 0.404, 0.419],
+                alpha: 1.0,
+                mesh: MeshKind::Block,
+                material: 0.0,
+                placeholder: false,
+                hover: false,
+                reflectance: 0.0,
+                custom_mesh: None,
+                texture: None,
+                tex_mode: TexMode::None,
+                uvt: PartDraw::NO_UVT,
+                emissive: [0.0; 3],
+                tex_albedo: 1.0,
+                surfaces: 0,
+                material_id: 256,
+                mat_layer: -1,
+                surface_tint: None,
+                cast_shadow: true,
+            };
+            renderer.set_item(rbx_dom_weak::new_ref(), vec![spawn]);
+
+            let mark_texture = renderer.add_texture(
+                &rs.device,
+                &rs.queue,
+                128,
+                128,
+                &spawn_mark_texture(),
+            );
+            let positions = [
+                Vec3::new(-0.5, 0.5, -0.5),
+                Vec3::new(-0.5, 0.5, 0.5),
+                Vec3::new(0.5, 0.5, 0.5),
+                Vec3::new(-0.5, 0.5, -0.5),
+                Vec3::new(0.5, 0.5, 0.5),
+                Vec3::new(0.5, 0.5, -0.5),
+            ];
+            let normals = [Vec3::Y; 6];
+            let uvs = [
+                glam::Vec2::new(0.0, 0.0),
+                glam::Vec2::new(0.0, 1.0),
+                glam::Vec2::new(1.0, 1.0),
+                glam::Vec2::new(0.0, 0.0),
+                glam::Vec2::new(1.0, 1.0),
+                glam::Vec2::new(1.0, 0.0),
+            ];
+            let mark_mesh = renderer.add_mesh(&rs.device, &positions, &normals, &uvs);
+            let mark = PartDraw {
+                xf: Xform { pos: Vec3::new(0.0, 1.012, 0.0), rot: glam::Mat3::IDENTITY },
+                size: Vec3::new(12.0, 0.02, 12.0),
+                color: [1.0; 3],
+                alpha: 1.0,
+                mesh: MeshKind::Block,
+                material: 0.0,
+                placeholder: false,
+                hover: false,
+                reflectance: 0.0,
+                custom_mesh: Some(mark_mesh),
+                texture: Some(mark_texture),
+                tex_mode: TexMode::Decal,
+                uvt: PartDraw::NO_UVT,
+                emissive: [0.0; 3],
+                tex_albedo: 1.0,
+                surfaces: 0,
+                material_id: 256,
+                mat_layer: -1,
+                surface_tint: None,
+                cast_shadow: false,
+            };
+            renderer.set_item(rbx_dom_weak::new_ref(), vec![mark]);
         }
 
         let mut camera = Camera::default();
@@ -213,6 +286,25 @@ fn stud_texture() -> Vec<u8> {
                     };
                     pixels[i..i + 4].copy_from_slice(&[r, g, b, a]);
                 }
+            }
+        }
+    }
+    pixels
+}
+
+fn spawn_mark_texture() -> Vec<u8> {
+    let mut pixels = vec![0u8; 128 * 128 * 4];
+    for y in 0..128i32 {
+        for x in 0..128i32 {
+            let dx = x - 64;
+            let dy = y - 64;
+            let radius = ((dx * dx + dy * dy) as f32).sqrt();
+            let ring = (radius - 48.0).abs() <= 5.0;
+            let stem = dx.abs() <= 4 && (-18..=25).contains(&dy);
+            let head = dy <= -12 && dy >= -38 && dx.abs() <= (-dy - 10) / 2;
+            if ring || stem || head {
+                let i = ((y as usize * 128) + x as usize) * 4;
+                pixels[i..i + 4].copy_from_slice(&[245, 250, 246, 235]);
             }
         }
     }
