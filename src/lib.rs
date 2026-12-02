@@ -40,7 +40,7 @@ fn renderer_wgpu_options() -> eframe::egui_wgpu::WgpuConfiguration {
         device
     });
     eframe::egui_wgpu::WgpuConfiguration {
-        wgpu_setup: setup.into(),
+        wgpu_setup: eframe::egui_wgpu::WgpuSetup::CreateNew(setup),
         ..Default::default()
     }
 }
