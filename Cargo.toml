@@ -19,6 +19,8 @@ rbx_dom_weak = "4"
 rustudio-core = { path = "vendor/rustudio-upstream/crates/rustudio-core" }
 rustudio-render = { path = "vendor/rustudio-upstream/crates/rustudio-render" }
 log = "0.4"
+egui = "0.36"
+egui-wgpu = "0.36"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 eframe = { version = "0.36.2", default-features = false, features = ["wgpu", "default_fonts", "x11", "wayland"] }
@@ -29,6 +31,9 @@ winit = { version = "0.30.13", default-features = false, features = ["android-na
 android_logger = "0.15"
 
 [patch.crates-io]
+egui = { path = "vendor/rustudio-upstream/vendor/egui" }
+egui-wgpu = { path = "vendor/rustudio-upstream/vendor/egui-wgpu" }
+epaint = { path = "vendor/rustudio-upstream/vendor/epaint" }
 rbx_dom_weak = { path = "vendor/rustudio-upstream/vendor/rbx_dom_weak" }
 
 [profile.release]
