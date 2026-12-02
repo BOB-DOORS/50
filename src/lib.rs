@@ -72,27 +72,42 @@ impl BaseplateApp {
         }
     }
 
+    fn clamp_camera_distance(&mut self) {
+        let distance = self.camera.pos.distance(self.camera.focus);
+        if distance < 35.0 {
+            self.camera.pos = self.camera.focus - self.camera.forward() * 35.0;
+        } else if distance > 12_000.0 {
+            self.camera.pos = self.camera.focus - self.camera.forward() * 12_000.0;
+        }
+    }
+
     fn draw_viewport(&mut self, ui: &mut egui::Ui) {
         let (rect, response) =
             ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
 
-        let delta = ui.input(|i| i.pointer.delta());
-        if response.dragged_by(egui::PointerButton::Primary) {
-            self.camera.orbit(delta.x, delta.y, &self.prefs);
-        } else if response.dragged_by(egui::PointerButton::Secondary)
-            || response.dragged_by(egui::PointerButton::Middle)
-        {
-            self.camera.pan(delta.x, delta.y, &self.prefs);
-        }
+        let multi_touch = ui.input(|i| i.multi_touch());
+        if let Some(touch) = multi_touch {
+            if touch.zoom_delta.is_finite() && touch.zoom_delta > 0.0 {
+                let forward = self.camera.forward();
+                self.camera.zoom_toward(forward, touch.zoom_delta.ln() * 4.0, false, &self.prefs);
+            }
+            self.camera.pan(touch.translation_delta.x, touch.translation_delta.y, &self.prefs);
+            self.clamp_camera_distance();
+        } else {
+            let delta = ui.input(|i| i.pointer.delta());
+            if response.dragged_by(egui::PointerButton::Primary) {
+                self.camera.orbit(delta.x, delta.y, &self.prefs);
+            } else if response.dragged_by(egui::PointerButton::Secondary)
+                || response.dragged_by(egui::PointerButton::Middle)
+            {
+                self.camera.pan(delta.x, delta.y, &self.prefs);
+            }
 
-        let scroll = ui.input(|i| i.raw_scroll_delta.y);
-        if response.hovered() && scroll.abs() > 0.01 {
-            self.camera.zoom_toward(self.camera.forward(), scroll / 36.0, false, &self.prefs);
-            let distance = self.camera.pos.distance(self.camera.focus);
-            if distance < 35.0 {
-                self.camera.pos = self.camera.focus - self.camera.forward() * 35.0;
-            } else if distance > 12_000.0 {
-                self.camera.pos = self.camera.focus - self.camera.forward() * 12_000.0;
+            let scroll = ui.input(|i| i.raw_scroll_delta.y);
+            if response.hovered() && scroll.abs() > 0.01 {
+                let forward = self.camera.forward();
+                self.camera.zoom_toward(forward, scroll / 36.0, false, &self.prefs);
+                self.clamp_camera_distance();
             }
         }
 
