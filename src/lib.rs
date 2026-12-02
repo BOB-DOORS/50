@@ -40,9 +40,9 @@ impl BaseplateApp {
                 hover: false,
                 reflectance: 0.0,
                 custom_mesh: None,
-                texture: Some(texture),
-                tex_mode: TexMode::Over,
-                uvt: [TEXTURE_TILES, TEXTURE_TILES, 0.0, 0.0],
+                texture: None,
+                tex_mode: TexMode::None,
+                uvt: PartDraw::NO_UVT,
                 emissive: [0.0; 3],
                 tex_albedo: 1.0,
                 surfaces: 0,
@@ -52,6 +52,48 @@ impl BaseplateApp {
                 cast_shadow: true,
             };
             renderer.set_item(rbx_dom_weak::new_ref(), vec![draw]);
+
+            let positions = [
+                Vec3::new(-0.5, 0.5, -0.5),
+                Vec3::new(-0.5, 0.5, 0.5),
+                Vec3::new(0.5, 0.5, 0.5),
+                Vec3::new(-0.5, 0.5, -0.5),
+                Vec3::new(0.5, 0.5, 0.5),
+                Vec3::new(0.5, 0.5, -0.5),
+            ];
+            let normals = [Vec3::Y; 6];
+            let uvs = [
+                glam::Vec2::new(0.0, 0.0),
+                glam::Vec2::new(0.0, 1.0),
+                glam::Vec2::new(1.0, 1.0),
+                glam::Vec2::new(0.0, 0.0),
+                glam::Vec2::new(1.0, 1.0),
+                glam::Vec2::new(1.0, 0.0),
+            ];
+            let plane_mesh = renderer.add_mesh(&rs.device, &positions, &normals, &uvs);
+            let top = PartDraw {
+                xf: Xform { pos: Vec3::new(0.0, 0.001, 0.0), rot: glam::Mat3::IDENTITY },
+                size: Vec3::new(BASEPLATE_SIZE, 0.002, BASEPLATE_SIZE),
+                color: [0.127, 0.127, 0.127],
+                alpha: 1.0,
+                mesh: MeshKind::Block,
+                material: 0.0,
+                placeholder: false,
+                hover: false,
+                reflectance: 0.0,
+                custom_mesh: Some(plane_mesh),
+                texture: Some(texture),
+                tex_mode: TexMode::Over,
+                uvt: [TEXTURE_TILES, TEXTURE_TILES, 0.0, 0.0],
+                emissive: [0.0; 3],
+                tex_albedo: 1.0,
+                surfaces: 0,
+                material_id: 256,
+                mat_layer: -1,
+                surface_tint: None,
+                cast_shadow: false,
+            };
+            renderer.set_item(rbx_dom_weak::new_ref(), vec![top]);
 
             let spawn = PartDraw {
                 xf: Xform { pos: Vec3::new(0.0, 0.5, 0.0), rot: glam::Mat3::IDENTITY },
@@ -84,24 +126,7 @@ impl BaseplateApp {
                 128,
                 &spawn_mark_texture(),
             );
-            let positions = [
-                Vec3::new(-0.5, 0.5, -0.5),
-                Vec3::new(-0.5, 0.5, 0.5),
-                Vec3::new(0.5, 0.5, 0.5),
-                Vec3::new(-0.5, 0.5, -0.5),
-                Vec3::new(0.5, 0.5, 0.5),
-                Vec3::new(0.5, 0.5, -0.5),
-            ];
-            let normals = [Vec3::Y; 6];
-            let uvs = [
-                glam::Vec2::new(0.0, 0.0),
-                glam::Vec2::new(0.0, 1.0),
-                glam::Vec2::new(1.0, 1.0),
-                glam::Vec2::new(0.0, 0.0),
-                glam::Vec2::new(1.0, 1.0),
-                glam::Vec2::new(1.0, 0.0),
-            ];
-            let mark_mesh = renderer.add_mesh(&rs.device, &positions, &normals, &uvs);
+            let mark_mesh = plane_mesh;
             let mark = PartDraw {
                 xf: Xform { pos: Vec3::new(0.0, 1.012, 0.0), rot: glam::Mat3::IDENTITY },
                 size: Vec3::new(12.0, 0.02, 12.0),
