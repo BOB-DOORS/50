@@ -18,6 +18,7 @@ The scene follows Rustudio's measured default Baseplate template:
 - Part size: **2048 × 16 × 2048 studs**
 - Center: **(0, −8, 0)** — top surface at Y = 0
 - Default baseplate color: **RGB (91, 91, 91)**
+- Default SpawnLocation pad: **12 × 1 × 12 studs**, centered at **(0, 0.5, 0)**, with a procedural top marker
 - Procedural, tiled stud texture; no Roblox asset download is required
 - Subtle 32-stud guide grid with stronger 256-stud divisions
 
