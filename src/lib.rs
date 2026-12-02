@@ -19,6 +19,26 @@ fn renderer_wgpu_options() -> eframe::egui_wgpu::WgpuConfiguration {
     setup.instance_descriptor.backends = eframe::egui_wgpu::wgpu::Backends::VULKAN;
     setup.instance_descriptor.flags =
         eframe::egui_wgpu::wgpu::InstanceFlags::empty().with_env();
+    let descriptor = setup.device_descriptor.clone();
+    setup.native_adapter_selector = Some(std::sync::Arc::new(|adapters, surface| {
+        rustudio_render::gpu_caps::rank_adapters(adapters, surface)
+            .into_iter()
+            .next()
+            .ok_or_else(|| format!("no Vulkan adapter can draw to this window ({} found)", adapters.len()))
+    }));
+    setup.device_descriptor = std::sync::Arc::new(move |adapter| {
+        let mut device = descriptor(adapter);
+        device.required_limits = rustudio_render::gpu_caps::required_limits(&adapter.limits());
+        device.required_features |= adapter.features()
+            & eframe::egui_wgpu::wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES;
+        device.required_features |= rustudio_render::gpu_timing::features(adapter.features());
+        device.required_features |= adapter.features()
+            & eframe::egui_wgpu::wgpu::Features::PIPELINE_CACHE;
+        if std::env::var("RUSTUDIO_GPU_MEMORY").ok().as_deref() != Some("performance") {
+            device.memory_hints = eframe::egui_wgpu::wgpu::MemoryHints::MemoryUsage;
+        }
+        device
+    });
     eframe::egui_wgpu::WgpuConfiguration {
         wgpu_setup: setup.into(),
         ..Default::default()
