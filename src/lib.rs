@@ -449,7 +449,9 @@ ERROR    {}",
         };
 
         let render_attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            renderer.render(rs, size, &frame)
+            let texture = renderer.render(rs, size, &frame);
+            renderer.finish_frame(rs);
+            texture
         }));
         let submit_attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             rustudio_render::render_thread::wait();
@@ -460,13 +462,13 @@ ERROR    {}",
             (Ok(Some(texture)), Ok(())) => {
                 self.last_texture = Some(texture);
                 self.render_status = "RENDERED".into();
-                self.submit_status = "GPU commands submitted".into();
+                self.submit_status = "scene + post FX submitted".into();
                 self.render_error.clear();
             }
             (Ok(None), Ok(())) => {
                 self.last_texture = None;
                 self.render_status = "NO RENDER TARGET".into();
-                self.submit_status = "GPU commands submitted".into();
+                self.submit_status = "scene + post FX submitted".into();
                 self.render_error = "Renderer returned no texture".into();
             }
             (Err(error), submit_attempt) => {
