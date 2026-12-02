@@ -59,8 +59,10 @@ jobs:
           from pathlib import Path
           path = Path("vendor/rustudio-upstream/crates/rustudio-core/src/platform.rs")
           source = path.read_text()
-          before = 'pub fn load_average() -> String {\\n    #[cfg(unix)]'
-          after = 'pub fn load_average() -> String {\\n    #[cfg(all(unix, not(target_os = "android")))]'
+          before = """pub fn load_average() -> String {
+              #[cfg(unix)]"""
+          after = """pub fn load_average() -> String {
+              #[cfg(all(unix, not(target_os = "android")))]"""
           if before not in source:
               raise SystemExit("Expected upstream load_average cfg was not found")
           path.write_text(source.replace(before, after, 1))
