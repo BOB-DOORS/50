@@ -1,6 +1,7 @@
 use eframe::egui;
 use glam::Vec3;
 use rustudio_core::{doc::Document, math::Xform};
+use std::time::Instant;
 use rustudio_render::{
     camera::{Camera, CameraMode, CameraPrefs},
     lighting,
@@ -52,11 +53,38 @@ pub struct BaseplateApp {
     camera: Camera,
     lines: Vec<LineVertex>,
     prefs: CameraPrefs,
+    logo: egui::TextureHandle,
+    gpu_info: String,
+    gpu_driver: String,
+    gpu_limits: String,
+    frame_count: u64,
+    last_frame_ms: f32,
+    viewport_pixels: [u32; 2],
+    render_status: String,
+    submit_status: String,
+    render_error: String,
+    last_texture: Option<egui::TextureId>,
+    last_stats: rustudio_render::render::RenderStats,
 }
 
 impl BaseplateApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let render_state = cc.wgpu_render_state.clone();
+        let decoded_logo = image::load_from_memory(include_bytes!("../assets/roblox-studio-icon.png"))
+            .expect("embedded Roblox Studio logo is invalid")
+            .to_rgba8();
+        let logo = cc.egui_ctx.load_texture(
+            "roblox-studio-logo",
+            egui::ColorImage::from_rgba_unmultiplied(
+                [decoded_logo.width() as usize, decoded_logo.height() as usize],
+                decoded_logo.as_raw(),
+            ),
+            egui::TextureOptions::LINEAR,
+        );
+        let mut gpu_info = String::from("Unavailable");
+        let mut gpu_driver = String::from("Unavailable");
+        let mut gpu_limits = String::from("Unavailable");
+        let mut render_status = String::from("WGPU RenderState unavailable");
         if let Some(rs) = render_state.as_ref() {
             let info = rs.adapter.get_info();
             log::info!(
@@ -71,7 +99,22 @@ impl BaseplateApp {
                 log::error!("Vulkan was requested but WGPU selected {:?}", info.backend);
             }
         }
-        let mut renderer = render_state.as_ref().map(|rs| Renderer::new(&rs.device, &rs.queue));
+        let mut renderer = render_state.as_ref().map(|rs| {
+            let info = rs.adapter.get_info();
+            let caps = rustudio_render::gpu_caps::GpuCaps::of_adapter(&rs.adapter, &rs.device);
+            let weak_gpu = rustudio_render::gpu_caps::decide_lowend(&caps);
+            gpu_info = format!("{} | {:?} | {:?}", info.name, info.backend, info.device_type);
+            gpu_driver = format!("{} {}", info.driver, info.driver_info);
+            gpu_limits = format!(
+                "texture {} | sampled {} | storage {} | compute {}",
+                caps.limits.max_texture_dimension_2d,
+                caps.limits.max_sampled_textures_per_shader_stage,
+                caps.limits.max_storage_buffers_per_shader_stage,
+                caps.compute()
+            );
+            render_status = format!("Renderer initialized | weak GPU={weak_gpu}");
+            Renderer::with_caps(&rs.device, &rs.queue, &caps)
+        });
         if let (Some(rs), Some(renderer)) = (render_state.as_ref(), renderer.as_mut()) {
             let texture = renderer.add_texture(&rs.device, &rs.queue, 64, 64, &stud_texture());
             let draw = PartDraw {
@@ -212,7 +255,95 @@ impl BaseplateApp {
             camera,
             lines: baseplate_lines(),
             prefs: CameraPrefs::default(),
+            logo,
+            gpu_info,
+            gpu_driver,
+            gpu_limits,
+            frame_count: 0,
+            last_frame_ms: 0.0,
+            viewport_pixels: [0, 0],
+            render_status,
+            submit_status: "not submitted yet".into(),
+            render_error: String::new(),
+            last_texture: None,
+            last_stats: rustudio_render::render::RenderStats::default(),
         }
+    }
+
+    fn draw_debug_overlay(&self, painter: &egui::Painter, rect: egui::Rect) {
+        let stats = self.last_stats;
+        let distance = self.camera.pos.distance(self.camera.focus);
+        let short = |value: &str, max: usize| value.chars().take(max).collect::<String>();
+        let error_text = if self.render_error.is_empty() {
+            "none".to_string()
+        } else {
+            short(&self.render_error, 36)
+        };
+        let details = format!(
+            "API      Vulkan-only
+STATE    {}
+GPU      {}
+DRIVER   {}
+LIMITS   {}
+FRAME    #{}  {:.1} ms  {}x{}
+SCENE    {} items  {} batches
+DRAW     {} instances  {} calls  {} culled
+CAMERA   {:.0},{:.0},{:.0}  d={:.0}
+TARGET   {:?}
+SUBMIT   {}
+ERROR    {}",
+            short(&self.render_status, 36),
+            short(&self.gpu_info, 43),
+            short(&self.gpu_driver, 43),
+            short(&self.gpu_limits, 43),
+            self.frame_count,
+            self.last_frame_ms,
+            self.viewport_pixels[0],
+            self.viewport_pixels[1],
+            stats.items,
+            stats.batches,
+            stats.drawn_instances,
+            stats.draw_calls,
+            stats.culled_batches,
+            self.camera.pos.x,
+            self.camera.pos.y,
+            self.camera.pos.z,
+            distance,
+            self.last_texture,
+            short(&self.submit_status, 34),
+            error_text,
+        );
+        let width = rect.width().min(410.0).max(220.0);
+        let height = 68.0 + details.lines().count() as f32 * 13.0;
+        let panel = egui::Rect::from_min_size(
+            rect.min + egui::vec2(9.0, 9.0),
+            egui::vec2(width, height),
+        );
+        painter.rect_filled(
+            panel,
+            8.0,
+            egui::Color32::from_rgba_unmultiplied(5, 8, 13, 232),
+        );
+        painter.image(
+            self.logo.id(),
+            egui::Rect::from_min_size(panel.min + egui::vec2(9.0, 8.0), egui::vec2(44.0, 44.0)),
+            egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+            egui::Color32::WHITE,
+        );
+        painter.text(
+            panel.min + egui::vec2(61.0, 11.0),
+            egui::Align2::LEFT_TOP,
+            "Roblox Studio",
+            egui::FontId::proportional(17.0),
+            egui::Color32::WHITE,
+        );
+        painter.text(
+            panel.min + egui::vec2(10.0, 57.0),
+            egui::Align2::LEFT_TOP,
+            details,
+            egui::FontId::monospace(10.0),
+            egui::Color32::from_rgb(220, 229, 240),
+        );
     }
 
     fn clamp_camera_distance(&mut self) {
@@ -227,6 +358,8 @@ impl BaseplateApp {
     fn draw_viewport(&mut self, ui: &mut egui::Ui) {
         let (rect, response) =
             ui.allocate_exact_size(ui.available_size(), egui::Sense::click_and_drag());
+        let frame_started = Instant::now();
+        self.frame_count = self.frame_count.saturating_add(1);
 
         let multi_touch = ui.input(|i| i.multi_touch());
         if let Some(touch) = multi_touch {
@@ -257,22 +390,28 @@ impl BaseplateApp {
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, egui::Color32::from_rgb(12, 17, 25));
 
-        let (Some(rs), Some(renderer)) = (self.render_state.as_ref(), self.renderer.as_mut()) else {
+        if self.render_state.is_none() || self.renderer.is_none() {
+            self.render_status = "WGPU renderer unavailable".into();
+            self.last_texture = None;
             painter.text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
-                "WGPU renderer unavailable",
-                egui::FontId::proportional(18.0),
+                "Vulkan viewport unavailable — diagnostics below",
+                egui::FontId::proportional(16.0),
                 egui::Color32::LIGHT_RED,
             );
+            self.draw_debug_overlay(&painter, rect);
             return;
-        };
+        }
+        let rs = self.render_state.as_ref().unwrap();
+        let renderer = self.renderer.as_mut().unwrap();
 
         let pixels_per_point = ui.ctx().pixels_per_point();
         let size = [
             (rect.width() * pixels_per_point).round().max(1.0) as u32,
             (rect.height() * pixels_per_point).round().max(1.0) as u32,
         ];
+        self.viewport_pixels = size;
         let view = egui::Rect::from_min_size(egui::Pos2::ZERO, rect.size());
         let mut lighting = lighting::globals(
             &self.document,
@@ -309,7 +448,55 @@ impl BaseplateApp {
             probe: None,
         };
 
-        if let Some(texture) = renderer.render(rs, size, &frame) {
+        let render_attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            renderer.render(rs, size, &frame)
+        }));
+        let submit_attempt = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            rustudio_render::render_thread::wait();
+        }));
+        self.last_frame_ms = frame_started.elapsed().as_secs_f32() * 1000.0;
+        self.last_stats = renderer.stats;
+        match (render_attempt, submit_attempt) {
+            (Ok(Some(texture)), Ok(())) => {
+                self.last_texture = Some(texture);
+                self.render_status = "RENDERED".into();
+                self.submit_status = "GPU commands submitted".into();
+                self.render_error.clear();
+            }
+            (Ok(None), Ok(())) => {
+                self.last_texture = None;
+                self.render_status = "NO RENDER TARGET".into();
+                self.submit_status = "GPU commands submitted".into();
+                self.render_error = "Renderer returned no texture".into();
+            }
+            (Err(error), submit_attempt) => {
+                self.last_texture = None;
+                self.render_status = "RENDER PANIC".into();
+                self.submit_status = if submit_attempt.is_ok() {
+                    "GPU queue drained"
+                } else {
+                    "submission failed"
+                }.into();
+                self.render_error = error
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| error.downcast_ref::<&str>().map(|s| s.to_string()))
+                    .unwrap_or_else(|| "unknown renderer panic".into());
+                log::error!("Rustudio frame renderer panic: {}", self.render_error);
+            }
+            (Ok(_), Err(error)) => {
+                self.last_texture = None;
+                self.render_status = "GPU SUBMISSION PANIC".into();
+                self.submit_status = "render worker failed".into();
+                self.render_error = error
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| error.downcast_ref::<&str>().map(|s| s.to_string()))
+                    .unwrap_or_else(|| "unknown render-thread panic".into());
+                log::error!("Rustudio render-thread submission panic: {}", self.render_error);
+            }
+        }
+        if let Some(texture) = self.last_texture {
             painter.image(
                 texture,
                 rect,
@@ -317,14 +504,16 @@ impl BaseplateApp {
                 egui::Color32::WHITE,
             );
         } else {
+            painter.rect_filled(rect, 0.0, egui::Color32::from_rgb(18, 21, 29));
             painter.text(
                 rect.center(),
                 egui::Align2::CENTER_CENTER,
-                "Waiting for the GPU viewport",
-                egui::FontId::proportional(18.0),
+                "GPU viewport unavailable — see diagnostics",
+                egui::FontId::proportional(16.0),
                 egui::Color32::WHITE,
             );
         }
+        self.draw_debug_overlay(&painter, rect);
     }
 }
 
@@ -413,7 +602,7 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
         ..Default::default()
     };
     if let Err(error) = eframe::run_native(
-        "Baseplate Renderer",
+        "Roblox Studio",
         options,
         Box::new(|cc| Ok(Box::new(BaseplateApp::new(cc)))),
     ) {
@@ -428,7 +617,7 @@ pub fn run_desktop() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "Baseplate Renderer",
+        "Roblox Studio",
         options,
         Box::new(|cc| Ok(Box::new(BaseplateApp::new(cc)))),
     )

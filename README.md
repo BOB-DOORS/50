@@ -1,4 +1,4 @@
-# Baseplate Renderer
+# Roblox Studio
 
 A minimal application built around the **Rustudio renderer on WGPU's Vulkan backend**. It contains only the renderer and a single Roblox Baseplate scene—no editor panels, Luau runtime, gameplay systems, or unrelated Studio features.
 
@@ -28,7 +28,7 @@ Drag to orbit, mouse-wheel to zoom, and middle/right-button drag to pan on deskt
 
 ## Android APK
 
-The Actions workflow checks out the pinned Rustudio submodule and builds a signed **arm64-v8a APK** on every push to `main`. The APK is uploaded as the artifact `baseplate-renderer-arm64` (Actions → latest run → Artifacts). You can also start a build manually from the Actions tab.
+The Actions workflow checks out the pinned Rustudio submodule and builds a signed **arm64-v8a APK** on every push to `main`. The APK is uploaded as the artifact `roblox-studio-arm64` (Actions → latest run → Artifacts). You can also start a build manually from the Actions tab.
 
 ## Desktop
 
