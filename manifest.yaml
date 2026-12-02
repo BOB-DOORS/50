@@ -1,0 +1,10 @@
+android:
+  manifest:
+    package: com.bobdoors.baseplaterenderer
+    version_name: "0.1.0"
+    version_code: 1
+    sdk:
+      min_sdk_version: 26
+      target_sdk_version: 33
+    application:
+      label: "Baseplate Renderer"
