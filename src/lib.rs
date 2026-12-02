@@ -246,7 +246,7 @@ impl BaseplateApp {
                 self.camera.pan(delta.x, delta.y, &self.prefs);
             }
 
-            let scroll = ui.input(|i| i.raw_scroll_delta.y);
+            let scroll = ui.input(|i| i.smooth_scroll_delta.y);
             if response.hovered() && scroll.abs() > 0.01 {
                 let forward = self.camera.forward();
                 self.camera.zoom_toward(forward, scroll / 36.0, false, &self.prefs);
