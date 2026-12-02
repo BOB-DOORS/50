@@ -50,7 +50,15 @@ jobs:
           cache-directories: |
             ~/.cache/x
 
+      - name: Cache xbuild binary
+        id: xbuild-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/x
+          key: xbuild-${{ runner.os }}-e67b501cbe0e9ca5436c223aa7ec0fe5e27544d1
+
       - name: Install xbuild
+        if: steps.xbuild-cache.outputs.cache-hit != 'true'
         run: cargo install --git https://github.com/rust-mobile/xbuild --rev e67b501cbe0e9ca5436c223aa7ec0fe5e27544d1 xbuild
 
       - name: Apply Android-only compatibility guard
