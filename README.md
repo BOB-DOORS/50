@@ -1,6 +1,6 @@
 # Baseplate Renderer
 
-A minimal application built around the **Rustudio WGPU renderer**. It contains only the renderer and a single Roblox Baseplate scene—no editor panels, Luau runtime, gameplay systems, or unrelated Studio features.
+A minimal application built around the **Rustudio renderer on WGPU's Vulkan backend**. It contains only the renderer and a single Roblox Baseplate scene—no editor panels, Luau runtime, gameplay systems, or unrelated Studio features.
 
 ## Renderer
 
@@ -9,7 +9,7 @@ The renderer and shared math/document code are pinned to the official Rustudio *
 - [rustudio-render](https://github.com/rustudio-org/rustudio/tree/5dae9c38977a2a37a2cf7f654bb83f4c6f8fb633/crates/rustudio-render)
 - [rustudio-core](https://github.com/rustudio-org/rustudio/tree/5dae9c38977a2a37a2cf7f654bb83f4c6f8fb633/crates/rustudio-core)
 
-The actual renderer supplies the WGPU scene pipeline, material and texture sampling, lighting, sun shadows, sky, atmosphere, post-processing, water/cloud passes, and GPU capability handling. This project hosts that renderer in a fullscreen viewport.
+The upstream renderer workspace is pinned as a Git submodule at Rustudio v0.8.0, including its patched `rbx_dom_weak` dependency. The app requests `wgpu::Backends::VULKAN` explicitly; it does not silently switch to OpenGL. At startup it logs the selected Vulkan adapter name, device type, and driver. The actual renderer supplies material and texture sampling, lighting, sun shadows, sky, atmosphere, post-processing, water/cloud passes, and GPU capability handling.
 
 ## Baseplate scene
 
@@ -28,7 +28,7 @@ Drag to orbit, mouse-wheel to zoom, and middle/right-button drag to pan on deskt
 
 ## Android APK
 
-The Actions workflow builds a signed **arm64-v8a APK** on every push to `main`. The APK is uploaded as the artifact `baseplate-renderer-arm64` (Actions → latest run → Artifacts). You can also start a build manually from the Actions tab.
+The Actions workflow checks out the pinned Rustudio submodule and builds a signed **arm64-v8a APK** on every push to `main`. The APK is uploaded as the artifact `baseplate-renderer-arm64` (Actions → latest run → Artifacts). You can also start a build manually from the Actions tab.
 
 ## Desktop
 
