@@ -207,7 +207,7 @@ fn stud_texture() -> Vec<u8> {
 
 fn baseplate_lines() -> Vec<LineVertex> {
     let half = BASEPLATE_SIZE * 0.5;
-    let mut lines = Vec::with_capacity(132);
+    let mut lines = Vec::with_capacity(260);
     for i in 0..=64 {
         let p = -half + i as f32 * (BASEPLATE_SIZE / 64.0);
         let color = if i == 32 {
@@ -215,7 +215,7 @@ fn baseplate_lines() -> Vec<LineVertex> {
         } else if i % 8 == 0 {
             [0.08, 0.08, 0.08, 0.12]
         } else {
-            continue;
+            [0.045, 0.045, 0.045, 0.045]
         };
         lines.push(LineVertex { pos: [-half, BASEPLATE_TOP + 0.04, p], color });
         lines.push(LineVertex { pos: [half, BASEPLATE_TOP + 0.04, p], color });
