@@ -1,6 +1,5 @@
 use eframe::egui;
 use glam::Vec3;
-use rbx_dom_weak::types::Ref;
 use rustudio_core::{doc::Document, math::Xform};
 use rustudio_render::{
     camera::{Camera, CameraMode, CameraPrefs},
@@ -52,7 +51,7 @@ impl BaseplateApp {
                 surface_tint: None,
                 cast_shadow: true,
             };
-            renderer.set_item(Ref::new(), vec![draw]);
+            renderer.set_item(rbx_dom_weak::new_ref(), vec![draw]);
         }
 
         let mut camera = Camera::default();
