@@ -9,7 +9,7 @@ The renderer and shared math/document code are pinned to the official Rustudio *
 - [rustudio-render](https://github.com/rustudio-org/rustudio/tree/5dae9c38977a2a37a2cf7f654bb83f4c6f8fb633/crates/rustudio-render)
 - [rustudio-core](https://github.com/rustudio-org/rustudio/tree/5dae9c38977a2a37a2cf7f654bb83f4c6f8fb633/crates/rustudio-core)
 
-The upstream renderer workspace is pinned as a Git submodule at Rustudio v0.8.0, including its patched `rbx_dom_weak` dependency. The app requests `wgpu::Backends::VULKAN` explicitly; it does not silently switch to OpenGL. At startup it logs the selected Vulkan adapter name, device type, and driver. The actual renderer supplies material and texture sampling, lighting, sun shadows, sky, atmosphere, post-processing, water/cloud passes, and GPU capability handling.
+The upstream renderer workspace is pinned as a Git submodule at Rustudio v0.8.0, including the exact local patches for `egui`, `egui-wgpu`, `epaint`, and `rbx_dom_weak`. The patched `egui-wgpu` is required because the renderer uses Rustudio's `prewarm` texture pool. The app requests `wgpu::Backends::VULKAN` explicitly; it does not silently switch to OpenGL. At startup it logs the selected Vulkan adapter name, device type, and driver. The actual renderer supplies material and texture sampling, lighting, sun shadows, sky, atmosphere, post-processing, water/cloud passes, and GPU capability handling.
 
 ## Baseplate scene
 
