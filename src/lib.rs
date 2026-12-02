@@ -14,6 +14,17 @@ const BASEPLATE_THICKNESS: f32 = 16.0;
 const BASEPLATE_TOP: f32 = 0.0;
 const TEXTURE_TILES: f32 = 256.0;
 
+fn renderer_wgpu_options() -> eframe::egui_wgpu::WgpuConfiguration {
+    let mut setup = eframe::egui_wgpu::WgpuSetupCreateNew::without_display_handle();
+    setup.instance_descriptor.backends = eframe::egui_wgpu::wgpu::Backends::VULKAN;
+    setup.instance_descriptor.flags =
+        eframe::egui_wgpu::wgpu::InstanceFlags::empty().with_env();
+    eframe::egui_wgpu::WgpuConfiguration {
+        wgpu_setup: setup.into(),
+        ..Default::default()
+    }
+}
+
 pub struct BaseplateApp {
     render_state: Option<eframe::egui_wgpu::RenderState>,
     renderer: Option<Renderer>,
@@ -26,6 +37,20 @@ pub struct BaseplateApp {
 impl BaseplateApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let render_state = cc.wgpu_render_state.clone();
+        if let Some(rs) = render_state.as_ref() {
+            let info = rs.adapter.get_info();
+            log::info!(
+                "Rustudio renderer GPU: {} | backend={:?} | device={:?} | driver={} {}",
+                info.name,
+                info.backend,
+                info.device_type,
+                info.driver,
+                info.driver_info
+            );
+            if info.backend != eframe::egui_wgpu::wgpu::Backend::Vulkan {
+                log::error!("Vulkan was requested but WGPU selected {:?}", info.backend);
+            }
+        }
         let mut renderer = render_state.as_ref().map(|rs| Renderer::new(&rs.device, &rs.queue));
         if let (Some(rs), Some(renderer)) = (render_state.as_ref(), renderer.as_mut()) {
             let texture = renderer.add_texture(&rs.device, &rs.queue, 64, 64, &stud_texture());
@@ -364,6 +389,7 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
     );
     let options = eframe::NativeOptions {
         android_app: Some(app),
+        wgpu_options: renderer_wgpu_options(),
         ..Default::default()
     };
     if let Err(error) = eframe::run_native(
@@ -378,6 +404,7 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
 pub fn run_desktop() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([1280.0, 800.0]),
+        wgpu_options: renderer_wgpu_options(),
         ..Default::default()
     };
     eframe::run_native(
