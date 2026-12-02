@@ -3,7 +3,7 @@ name = "baseplate-renderer"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "Minimal Rustudio WGPU renderer with the Roblox Baseplate scene"
+description = "Minimal Rustudio Vulkan renderer with the Roblox Baseplate scene"
 
 [lib]
 name = "baseplate_renderer"
@@ -16,8 +16,8 @@ path = "src/main.rs"
 [dependencies]
 glam = "0.30"
 rbx_dom_weak = "4"
-rustudio-core = { git = "https://github.com/rustudio-org/rustudio", rev = "5dae9c38977a2a37a2cf7f654bb83f4c6f8fb633" }
-rustudio-render = { git = "https://github.com/rustudio-org/rustudio", rev = "5dae9c38977a2a37a2cf7f654bb83f4c6f8fb633" }
+rustudio-core = { path = "vendor/rustudio-upstream/crates/rustudio-core" }
+rustudio-render = { path = "vendor/rustudio-upstream/crates/rustudio-render" }
 log = "0.4"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
@@ -27,6 +27,9 @@ eframe = { version = "0.36.2", default-features = false, features = ["wgpu", "de
 eframe = { version = "0.36.2", default-features = false, features = ["wgpu", "default_fonts", "android-native-activity"] }
 winit = { version = "0.30.13", default-features = false, features = ["android-native-activity"] }
 android_logger = "0.15"
+
+[patch.crates-io]
+rbx_dom_weak = { path = "vendor/rustudio-upstream/vendor/rbx_dom_weak" }
 
 [profile.release]
 opt-level = 3
